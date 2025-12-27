@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Вход в систему управления фудтраком">
+    <meta name="keywords" content="вход, авторизация, фудтрак">
+    <title>Вход - Фудтрак</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="logo">🍔 Фудтрак</h1>
+                <nav class="nav">
+                    <a href="index.html" class="nav-link">Главная</a>
+                    <a href="client.html" class="nav-link">Меню</a>
+                    <a href="login.html" class="nav-link active">Вход</a>
+                    <a href="register.html" class="nav-link">Регистрация</a>
+                    <a href="admin.html" class="nav-link">Админ-панель</a>
+                </nav>
+                <button class="menu-toggle" id="menuToggle">☰</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <section class="auth-section">
+            <div class="container">
+                <div class="auth-card">
+                    <h2 class="auth-title">Вход в систему</h2>
+                    <form id="loginForm" class="auth-form">
+                        <div class="form-group">
+                            <label for="loginEmail">Email</label>
+                            <input type="email" id="loginEmail" name="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="loginPassword">Пароль</label>
+                            <input type="password" id="loginPassword" name="password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Войти</button>
+                        <p class="auth-link">
+                            Нет аккаунта? <a href="register.html">Зарегистрироваться</a>
+                        </p>
+                        <div id="loginError" class="error-message"></div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Фудтрак. Все права защищены.</p>
+        </div>
+    </footer>
+
+    <!-- Firebase SDK (compat версия для совместимости) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="script.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+
+            try {
+                const result = await loginUser(email, password);
+                if (result.success) {
+                    window.location.href = 'admin.html';
+                } else {
+                    errorDiv.textContent = result.error || 'Неверный email или пароль';
+                }
+            } catch (error) {
+                console.error('Ошибка входа:', error);
+                let errorMessage = 'Ошибка входа';
+                
+                if (error.code) {
+                    switch(error.code) {
+                        case 'auth/user-not-found':
+                            errorMessage = 'Пользователь с таким email не найден';
+                            break;
+                        case 'auth/wrong-password':
+                            errorMessage = 'Неверный пароль';
+                            break;
+                        case 'auth/invalid-email':
+                            errorMessage = 'Неверный формат email';
+                            break;
+                        default:
+                            errorMessage = error.message || 'Ошибка входа';
+                    }
+                } else if (error.message) {
+                    errorMessage = error.message;
+                }
+                
+                errorDiv.textContent = errorMessage;
+            }
+        });
+
+        // Мобильное меню
+        document.getElementById('menuToggle').addEventListener('click', function() {
+            document.querySelector('.nav').classList.toggle('active');
+        });
+    </script>
+</body>
+</html>
+

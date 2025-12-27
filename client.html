@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Меню и точки выезда фудтрака - закажите вкусную еду!">
+    <meta name="keywords" content="фудтрак, меню, заказ еды, точки выезда">
+    <title>Меню - Фудтрак</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="logo">🍔 Фудтрак</h1>
+                <nav class="nav">
+                    <a href="index.html" class="nav-link">Главная</a>
+                    <a href="client.html" class="nav-link active">Меню</a>
+                    <a href="login.html" class="nav-link">Вход</a>
+                    <a href="admin.html" class="nav-link">Админ-панель</a>
+                </nav>
+                <button class="menu-toggle" id="menuToggle">☰</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <section class="hero">
+            <div class="container">
+                <h2 class="hero-title">Наше меню</h2>
+                <p class="hero-subtitle">Выберите вкусное блюдо из нашего ассортимента</p>
+            </div>
+        </section>
+
+        <section class="menu-preview">
+            <div class="container">
+                <h2 class="section-title">Все товары</h2>
+                <div class="menu-grid" id="menuGrid">
+                    <!-- Товары будут загружены через JavaScript -->
+                    <div class="loading">Загрузка меню...</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="locations-preview">
+            <div class="container">
+                <h2 class="section-title">Куда мы поедем</h2>
+                <div class="locations-grid" id="locationsGrid">
+                    <!-- Точки выезда будут загружены через JavaScript -->
+                    <div class="loading">Загрузка точек выезда...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Фудтрак. Все права защищены.</p>
+        </div>
+    </footer>
+
+    <!-- Firebase SDK (compat версия для совместимости) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="script.js"></script>
+    <script>
+        // Загрузка данных для клиентской страницы
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadClientMenu();
+            await loadClientLocations();
+        });
+
+        // Загрузка меню для клиентов
+        async function loadClientMenu() {
+            try {
+                const products = await getProducts();
+                const menuGrid = document.getElementById('menuGrid');
+                
+                if (products.length === 0) {
+                    menuGrid.innerHTML = '<p class="no-data">Товары пока не добавлены</p>';
+                    return;
+                }
+
+                menuGrid.innerHTML = products.map(product => `
+                    <div class="menu-item">
+                        ${product.imageUrl ? `
+                            <div class="menu-item-image">
+                                <img src="${product.imageUrl}" alt="${product.name}" onerror="this.style.display='none'">
+                            </div>
+                        ` : ''}
+                        <h3>${product.name || 'Без названия'}</h3>
+                        <p class="price">${product.price || 0} ₽</p>
+                        <p class="description">${product.description || 'Описание отсутствует'}</p>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Ошибка загрузки меню:', error);
+                document.getElementById('menuGrid').innerHTML = '<p class="no-data">Ошибка загрузки меню</p>';
+            }
+        }
+
+        // Загрузка точек выезда для клиентов
+        async function loadClientLocations() {
+            try {
+                const locations = await getLocations();
+                const locationsGrid = document.getElementById('locationsGrid');
+                
+                if (locations.length === 0) {
+                    locationsGrid.innerHTML = '<p class="no-data">Точки выезда пока не добавлены</p>';
+                    return;
+                }
+
+                // Показываем все точки выезда, отсортированные по дате
+                const sortedLocations = locations
+                    .filter(loc => loc.date)
+                    .sort((a, b) => {
+                        const dateA = new Date(a.date);
+                        const dateB = new Date(b.date);
+                        return dateA - dateB;
+                    });
+
+                if (sortedLocations.length === 0) {
+                    locationsGrid.innerHTML = '<p class="no-data">Точки выезда пока не запланированы</p>';
+                    return;
+                }
+
+                locationsGrid.innerHTML = sortedLocations.map(location => {
+                    const date = new Date(location.date);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const isPast = date < today;
+                    
+                    const formattedDate = date.toLocaleDateString('ru-RU', { 
+                        day: 'numeric', 
+                        month: 'long', 
+                        year: 'numeric' 
+                    });
+                    
+                    return `
+                        <div class="location-item ${isPast ? 'location-past' : ''}">
+                            ${location.imageUrl ? `
+                                <div class="location-item-image">
+                                    <img src="${location.imageUrl}" alt="${location.address}" onerror="this.style.display='none'">
+                                </div>
+                            ` : ''}
+                            <div class="location-item-content">
+                                <h3>${location.address || 'Адрес не указан'}</h3>
+                                <div class="location-item-info">
+                                    <p class="location-date">📅 ${formattedDate}</p>
+                                    <p class="location-time">🕐 ${location.time || 'Время не указано'}</p>
+                                    ${isPast ? '<p class="location-status">Прошедшее событие</p>' : '<p class="location-status location-upcoming">Предстоящее событие</p>'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Ошибка загрузки точек выезда:', error);
+                document.getElementById('locationsGrid').innerHTML = '<p class="no-data">Ошибка загрузки точек выезда</p>';
+            }
+        }
+
+        // Мобильное меню
+        document.getElementById('menuToggle').addEventListener('click', function() {
+            document.querySelector('.nav').classList.toggle('active');
+        });
+    </script>
+</body>
+</html>
+

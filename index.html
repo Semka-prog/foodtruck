@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Фудтрак - передвижная точка питания. Закажите вкусную еду прямо сейчас!">
+    <meta name="keywords" content="фудтрак, еда, передвижная точка питания, заказ еды">
+    <meta name="author" content="Фудтрак">
+    <meta property="og:title" content="Фудтрак - Передвижная точка питания">
+    <meta property="og:description" content="Закажите вкусную еду из нашего фудтрака">
+    <meta property="og:type" content="website">
+    <title>Фудтрак - Главная</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="logo">🍔 Фудтрак</h1>
+                <nav class="nav">
+                    <a href="index.html" class="nav-link active">Главная</a>
+                    <a href="client.html" class="nav-link">Меню</a>
+                    <a href="login.html" class="nav-link">Вход</a>
+                    <a href="register.html" class="nav-link">Регистрация</a>
+                    <a href="admin.html" class="nav-link">Админ-панель</a>
+                </nav>
+                <button class="menu-toggle" id="menuToggle">☰</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <section class="hero">
+            <div class="container">
+                <h2 class="hero-title">Добро пожаловать в Фудтрак!</h2>
+                <p class="hero-subtitle">Передвижная точка питания с вкусной едой</p>
+                <div class="hero-buttons">
+                    <a href="register.html" class="btn btn-primary">Зарегистрироваться</a>
+                    <a href="login.html" class="btn btn-secondary">Войти</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="features">
+            <div class="container">
+                <h2 class="section-title">Наши преимущества</h2>
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">🚚</div>
+                        <h3>Передвижная точка</h3>
+                        <p>Мы приезжаем к вам в удобное место</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🍕</div>
+                        <h3>Свежие продукты</h3>
+                        <p>Используем только качественные ингредиенты</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⚡</div>
+                        <h3>Быстрое обслуживание</h3>
+                        <p>Готовим быстро, без ожидания</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">💰</div>
+                        <h3>Доступные цены</h3>
+                        <p>Вкусная еда по разумным ценам</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="menu-preview">
+            <div class="container">
+                <h2 class="section-title">Наше меню</h2>
+                <div class="menu-grid" id="menuPreview">
+                    <!-- Товары будут загружены через JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <section class="locations-preview">
+            <div class="container">
+                <h2 class="section-title">Куда мы поедем</h2>
+                <div class="locations-grid" id="locationsPreview">
+                    <!-- Точки выезда будут загружены через JavaScript -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Фудтрак. Все права защищены.</p>
+        </div>
+    </footer>
+
+    <!-- Firebase SDK (compat версия для совместимости) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="script.js"></script>
+    <script>
+        // Загрузка товаров и точек выезда на главную страницу
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadMenuPreview();
+            await loadLocationsPreview();
+        });
+
+        async function loadMenuPreview() {
+            try {
+                const products = await getProducts();
+                const menuGrid = document.getElementById('menuPreview');
+                
+                if (products.length === 0) {
+                    menuGrid.innerHTML = '<p class="no-data">Товары пока не добавлены</p>';
+                    return;
+                }
+
+                menuGrid.innerHTML = products.slice(0, 6).map(product => `
+                    <div class="menu-item">
+                        ${product.imageUrl ? `
+                            <div class="menu-item-image">
+                                <img src="${product.imageUrl}" alt="${product.name}" onerror="this.style.display='none'">
+                            </div>
+                        ` : ''}
+                        <h3>${product.name}</h3>
+                        <p class="price">${product.price} ₽</p>
+                        <p class="description">${product.description || ''}</p>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Ошибка загрузки меню:', error);
+                document.getElementById('menuPreview').innerHTML = '<p class="no-data">Ошибка загрузки меню</p>';
+            }
+        }
+
+        // Загрузка точек выезда на главную страницу
+        async function loadLocationsPreview() {
+            try {
+                const locations = await getLocations();
+                const locationsGrid = document.getElementById('locationsPreview');
+                
+                if (locations.length === 0) {
+                    locationsGrid.innerHTML = '<p class="no-data">Точки выезда пока не добавлены</p>';
+                    return;
+                }
+
+                // Показываем ближайшие точки выезда (сортированные по дате)
+                const upcomingLocations = locations
+                    .filter(loc => {
+                        if (!loc.date) return false;
+                        const locDate = new Date(loc.date);
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        return locDate >= today;
+                    })
+                    .slice(0, 6);
+
+                if (upcomingLocations.length === 0) {
+                    locationsGrid.innerHTML = '<p class="no-data">Ближайшие точки выезда пока не запланированы</p>';
+                    return;
+                }
+
+                locationsGrid.innerHTML = upcomingLocations.map(location => {
+                    const date = new Date(location.date);
+                    const formattedDate = date.toLocaleDateString('ru-RU', { 
+                        day: 'numeric', 
+                        month: 'long', 
+                        year: 'numeric' 
+                    });
+                    
+                    return `
+                        <div class="location-item">
+                            ${location.imageUrl ? `
+                                <div class="location-item-image">
+                                    <img src="${location.imageUrl}" alt="${location.address}" onerror="this.style.display='none'">
+                                </div>
+                            ` : ''}
+                            <div class="location-item-content">
+                                <h3>${location.address || 'Адрес не указан'}</h3>
+                                <div class="location-item-info">
+                                    <p class="location-date">📅 ${formattedDate}</p>
+                                    <p class="location-time">🕐 ${location.time || 'Время не указано'}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Ошибка загрузки точек выезда:', error);
+                document.getElementById('locationsPreview').innerHTML = '<p class="no-data">Ошибка загрузки точек выезда</p>';
+            }
+        }
+
+        // Мобильное меню
+        document.getElementById('menuToggle').addEventListener('click', function() {
+            document.querySelector('.nav').classList.toggle('active');
+        });
+    </script>
+</body>
+</html>
+
